@@ -40,7 +40,6 @@ class ThreeKingdomsPlayer:
 
         self.elapsed_sec = 0.0
         self.total_sec = 0.0
-        self._scrubbing = False
 
         self.load_music_list()
         self.create_widgets()
@@ -98,7 +97,6 @@ class ThreeKingdomsPlayer:
         self.status_label.config(text="상태: 재생 중 🎵", fg="#4ade80")
         self.play_btn.config(text="⏸ 일시정지")
 
-        self.update_progress_bar()
         self.update_time_label()
 
     def pause(self):
@@ -119,7 +117,6 @@ class ThreeKingdomsPlayer:
         self.elapsed_sec = 0.0
         self.play_btn.config(text="▶ 재생")
         self.status_label.config(text="상태: 정지됨", fg=self.text_light)
-        self.update_progress_bar()
         self.update_time_label()
 
     def stop_player(self):
@@ -131,19 +128,6 @@ class ThreeKingdomsPlayer:
                 pass
             self.player = None
             self.player_item = None
-
-    def seek(self, target_sec):
-        """특정 위치로 이동"""
-        if not self.player_item or self.total_sec <= 0:
-            return
-        target_sec = max(0.0, min(target_sec, self.total_sec))
-        cm = CMTimeMakeWithSeconds(target_sec, 600)
-        self.player.seekToTime_(cm)
-        self.elapsed_sec = target_sec
-        if self.is_playing:
-            self.player.play()
-        self.update_progress_bar()
-        self.update_time_label()
 
     def auto_next_track(self):
         """곡이 끝나면 다음 곡으로 자동 전환"""
@@ -243,15 +227,6 @@ class ThreeKingdomsPlayer:
         )
         self.time_label.pack(pady=(12, 4))
 
-        # 재생 바
-        bar_frame = tk.Frame(right_frame, bg=self.panel_bg)
-        bar_frame.pack(fill=tk.X, padx=25, pady=8)
-        self.progress_canvas = tk.Canvas(bar_frame, height=16, bg="#141210", highlightthickness=0)
-        self.progress_canvas.pack(fill=tk.X)
-        self.progress_canvas.bind("<Button-1>", self.on_progress_click)
-        self.progress_canvas.bind("<B1-Motion>", self.on_progress_drag)
-        self._draw_progress_bar()
-
         # 버튼 영역
         btn_frame = tk.Frame(right_frame, bg=self.panel_bg)
         btn_frame.pack(pady=25)
@@ -277,7 +252,7 @@ class ThreeKingdomsPlayer:
         tk.Label(
             tip_frame,
             text="💡 팁: 스페이스바 또는 재생 버튼으로 이어서 재생\n"
-                 "재생 바를 클릭하여 원하는 위치로 이동하세요.",
+                 "정지 버튼은 선택된 곡을 처음부터 재생합니다.",
             font=("AppleGothic", 10),
             fg=self.text_dim,
             bg=self.panel_bg,
@@ -332,23 +307,6 @@ class ThreeKingdomsPlayer:
                 start_sec = self.elapsed_sec if self.elapsed_sec > 0 else 0.0
                 self.load_track(self.current_index, start_sec)
 
-    # ---------------- 재생 바 ----------------
-    def _draw_progress_bar(self):
-        self.progress_canvas.delete("all")
-        w = self.progress_canvas.winfo_width()
-        h = self.progress_canvas.winfo_height()
-        if w <= 1:
-            w = 340
-        self.progress_canvas.create_rectangle(0, 0, w, h, fill="#141210", outline="")
-        self.progress_canvas.create_rectangle(0, 0, w, h, fill="#3a352f", outline="")
-        if self.total_sec > 0:
-            pct = min(self.elapsed_sec / self.total_sec, 1.0)
-            bar_w = w * pct
-            self.progress_canvas.create_rectangle(0, 0, bar_w, h, fill=self.gold, outline="")
-
-    def update_progress_bar(self):
-        self._draw_progress_bar()
-
     def update_time_label(self):
         def fmt(s):
             m = int(s // 60)
@@ -369,7 +327,7 @@ class ThreeKingdomsPlayer:
         except Exception:
             pass
 
-        if self._scrubbing or not self.player:
+        if not self.player:
             return
 
         try:
@@ -380,7 +338,6 @@ class ThreeKingdomsPlayer:
                 self.elapsed_sec = cur
 
                 if self.is_playing:
-                    self.update_progress_bar()
                     self.update_time_label()
 
                     # 곡 종료 감지: 총 길이의 0.2초 이내 도달
@@ -389,25 +346,6 @@ class ThreeKingdomsPlayer:
                         self.root.after(100, self.auto_next_track)
         except Exception:
             pass
-
-    def on_progress_click(self, event):
-        self._scrubbing = True
-        self.seek_from_canvas(event.x)
-        self._scrubbing = False
-
-    def on_progress_drag(self, event):
-        self._scrubbing = True
-        self.seek_from_canvas(event.x)
-
-    def seek_from_canvas(self, x):
-        if self.total_sec <= 0:
-            return
-        w = self.progress_canvas.winfo_width()
-        if w <= 1:
-            return
-        pct = max(0.0, min(1.0, x / w))
-        target = self.total_sec * pct
-        self.seek(target)
 
     # ---------------- 상태 저장 및 복원 ----------------
     def load_state(self):
@@ -430,7 +368,6 @@ class ThreeKingdomsPlayer:
                     dur = asset.duration()
                     self.total_sec = dur.value / dur.timescale if dur.timescale > 0 else 0.0
                     self.elapsed_sec = elapsed
-                    self.update_progress_bar()
                     self.update_time_label()
                     self.status_label.config(text="상태: 이전 위치 복원됨", fg=self.gold)
             except Exception:
