@@ -197,7 +197,7 @@ class ThreeKingdomsPlayer:
             self.listbox.insert(tk.END, f"  {f.replace('.mp3', '')}")
 
         # --- 오른쪽 창: 심플 제어판 ---
-        right_frame = tk.Frame(main_container, bg=self.panel_bg, bd=2, relief=tk.GROOVE, width=400)
+        right_frame = tk.Frame(main_container, bg=self.panel_bg, bd=2, relief=tk.GROOVE, width=430)
         right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, padx=(8, 0))
         right_frame.pack_propagate(False)
 
@@ -251,7 +251,7 @@ class ThreeKingdomsPlayer:
         self.stop_btn.grid(row=0, column=1, padx=10)
 
         tip_frame = tk.Frame(right_frame, bg=self.panel_bg)
-        tip_frame.pack(side=tk.BOTTOM, pady=30)
+        tip_frame.pack(side=tk.BOTTOM, pady=20)
         tk.Label(
             tip_frame,
             text="💡 팁: 스페이스바 또는 재생 버튼으로 이어서 재생\n"
@@ -260,6 +260,7 @@ class ThreeKingdomsPlayer:
             fg=self.text_dim,
             bg=self.panel_bg,
             justify=tk.CENTER,
+            wraplength=400,
         ).pack()
 
     # ---------------- 이벤트 핸들러 ----------------
