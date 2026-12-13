@@ -360,7 +360,9 @@ class ThreeKingdomsPlayer:
                 elapsed = data.get("elapsed_sec", 0.0)
                 if 0 <= idx < len(self.music_files):
                     self.current_index = idx
+                    self.listbox.selection_clear(0, tk.END)
                     self.listbox.selection_set(idx)
+                    self.listbox.activate(idx)
                     self.listbox.see(idx)
                     filename = self.music_files[idx]
                     filepath = os.path.join(ASSETS_DIR, filename)
