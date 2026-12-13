@@ -40,6 +40,7 @@ class ThreeKingdomsPlayer:
 
         self.elapsed_sec = 0.0
         self.total_sec = 0.0
+        self._is_transitioning = False
 
         self.load_music_list()
         self.create_widgets()
@@ -91,6 +92,7 @@ class ThreeKingdomsPlayer:
         self.player.play()
         self.is_playing = True
         self.is_paused = False
+        self._is_transitioning = False
 
         display_name = filename.replace(".mp3", "")
         self.current_label.config(text=display_name)
@@ -131,8 +133,9 @@ class ThreeKingdomsPlayer:
 
     def auto_next_track(self):
         """곡이 끝나면 다음 곡으로 자동 전환"""
-        if not self.music_files:
+        if self._is_transitioning or not self.music_files:
             return
+        self._is_transitioning = True
         self.current_index = (self.current_index + 1) % len(self.music_files)
         self.listbox.selection_clear(0, tk.END)
         self.listbox.selection_set(self.current_index)
@@ -316,7 +319,7 @@ class ThreeKingdomsPlayer:
 
     def _schedule_timer(self):
         self._tick()
-        self.root.after(200, self._schedule_timer)
+        self.root.after(100, self._schedule_timer)
 
     def _tick(self):
         # AVFoundation 이벤트 처리 (런루프 실행)
@@ -327,7 +330,7 @@ class ThreeKingdomsPlayer:
         except Exception:
             pass
 
-        if not self.player:
+        if not self.player or self._is_transitioning:
             return
 
         try:
@@ -340,10 +343,10 @@ class ThreeKingdomsPlayer:
                 if self.is_playing:
                     self.update_time_label()
 
-                    # 곡 종료 감지: 총 길이의 0.2초 이내 도달
-                    if self.total_sec > 0 and cur >= self.total_sec - 0.2:
+                    # 곡 종료 감지: 총 길이와 현재 시간이 거의 같거나 넘어섰을 때 (0.5초 이내 또는 총 길이 도달)
+                    if self.total_sec > 0 and (cur >= self.total_sec - 0.5 or (self.player.rate() == 0.0 and cur >= self.total_sec - 1.0)):
                         self.is_playing = False
-                        self.root.after(100, self.auto_next_track)
+                        self.root.after(50, self.auto_next_track)
         except Exception:
             pass
 
